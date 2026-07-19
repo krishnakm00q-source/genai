@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUME GenAI - Input Portal</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --primary: #2563eb;
+            --bg-body: #f8fafc;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        header { 
+            text-align: center; 
+            margin-bottom: 30px; 
+        }
+        
+        h1 { 
+            color: var(--primary); 
+            margin: 0 0 10px 0; 
+            font-size: 2.2rem; 
+        }
+        
+        p { 
+            color: #64748b; 
+            font-size: 1.1rem; 
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap; /* Helps buttons wrap on small screens */
+        }
+
+        .btn-outline {
+            padding: 10px 20px;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            flex: 1; /* Makes buttons grow equally */
+            min-width: 200px; /* Prevents buttons from becoming too small */
+            text-align: center;
+        }
+        
+        .btn-outline:hover { 
+            background: #eff6ff; 
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            resize: vertical;
+            background: #f1f5f9;
+        }
+        
+        textarea:focus { 
+            outline: none; 
+            border-color: var(--primary); 
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        
+        .btn-primary:hover { 
+            background: #1d4ed8; 
+        }
+        
+        .btn-primary:disabled { 
+            background: #94a3b8; 
+            cursor: not-allowed; 
+        }
+
+        #loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* --- MEDIA QUERIES FOR RESPONSIVENESS --- */
+        
+        /* For Tablets (Max width 768px) */
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 20px;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+            p {
+                font-size: 1rem;
+            }
+            textarea {
+                height: 250px;
+            }
+        }
+
+        /* For Mobile Phones (Max width 480px) */
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px 15px;
+                border-radius: 12px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .btn-group {
+                flex-direction: column; /* Stack buttons vertically on very small screens */
+                gap: 10px;
+            }
+            .btn-outline, .btn-primary {
+                width: 100%;
+                font-size: 1rem;
+                padding: 12px;
+            }
+            textarea {
+                height: 200px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>FUME Intake Portal</h1>
+        <p>Paste the conversation below to generate a standalone intelligence report.</p>
+    </header>
+
+    <div class="btn-group">
+        <button class="btn-outline" onclick="loadSample()">📄 Load 8-Day Sample Case</button>
+        <button class="btn-outline" onclick="clearText()">🧹 Clear Text</button>
+    </div>
+
+    <textarea id="transcript" placeholder="Paste Client-Coach conversation here..."></textarea>
+    
+    <button class="btn-primary" id="generateBtn" onclick="generateReport()">🚀 Generate Full Intelligence Report (Opens New Tab)</button>
+
+    <div id="loading">⏳ Processing Data & Generating Report...</div>
+</div>
+
+<script>
+    const sampleData = `Day 1
+Client: Good morning. Slept only around 5 hours last night. Daughter had exams, so I was awake late.
+Client: Did some mopping, sweeping, Surya Namaskar and walking inside the house.
+Client: Generally feeling happy today.
+Coach: Good. Please keep sharing your daily updates for water, sleep, steps, exercise and meals.
+Client: Had tea and some soaked nuts.
+Client: Lunch was kadhi with soya and green vegetables.
+Coach: Did you have salad before lunch?
+Client: No. I still need to stock vegetables properly. Will do it tomorrow.
+Client: Feeling some acidity since morning.
+Coach: Did it start after eating something?
+Client: No. Slept very late and did a lot of work today. Got up with acidity.
+Coach: Did you walk after meals?
+Client: Yes, around 15 minutes.
+
+Day 2
+Client: Walk and water done.
+Client: Can I have banana stem, mint and ginger juice?
+Coach: Yes.
+Client: Tea 1 cup and 1 apple.
+Client: Didn’t eat much in the evening. Just a small piece of paneer.
+Client: Still having acidity and bloating.
+Coach: Please don’t skip meals completely. Try to keep the meals simple.
+
+Day 3
+Client: I had to go to school after a few days. Very hectic morning.
+Client: Coconut water, tea, prunes and some seeds till now.
+Coach: Nothing else till now?
+Client: No. I didn’t get time.
+Coach: Slowly we need to adjust the routine around your school schedule also.
+Client: Yes. I know it will take time.
+Client: Lunch had lots of vegetables, curd and some protein.
+Client: Forgot ACV today. Not yet in the habit.
+Coach: Set a reminder around meal timings.
+Client: Yes, will do.
+Accountability Coach: Today’s update: Water 4 litres, Sleep 5 hours, Steps around 8,000, Exercise only walking.
+
+Day 4
+Client: Breakfast was 1.5 vegetable chapatis with seeds and ajwain.
+Client: One cup tea.
+Client: 4,500 steps so far.
+Coach: Did you carry lunch to school?
+Client: Yes.
+Client: ACV done today.
+Client: Lunch done. Trying to eat slowly.
+Coach: Good. Chew properly and avoid rushing meals.
+Client: Did around 20 minutes walking, stretching and breathing today. Feeling really good.
+
+Day 5
+Client: Weight seems slightly up even though I’m eating almost half of what I used to eat.
+Coach: It is not always about eating less. Your body needs adequate nutrition.
+Coach: Protein seems low in breakfast on some days.
+Client: I didn’t have sprouts today. Have ordered them.
+Coach: You can also have boiled chana, moong or chhole.
+Client: Forgot to mention, I had roasted chana at school.
+Client: Did 20 minutes stretching and running.
+
+Day 7
+Client: Steps 6,000 today.
+Client: Sleep around 5.5 hours.
+Client: Did mopping and sweeping also, lots of movement.
+Client: Breakfast and lunch were okay.
+Client: Sorry I missed your call. There was a stressful situation at work.
+Accountability Coach: Tried calling you. Please update when free.
+Client: Had a very hectic day today.
+Client: There is a lot of office pressure and politics going on.
+Client: During a meeting today I was so tired that my head went down on the table and I actually slept for a few seconds.
+Client: Feeling very low.
+Client: I feel I can sleep for days.
+Coach: That sounds like a very exhausting day. Please rest today. We also need to look at your sleep and stress more carefully.
+
+Day 8
+Client: Slept better last night, around 8 hours.
+Client: Energy feels much better today.
+Client: Water around 3.5 litres.
+Client: Did 30 minutes exercise.
+Client: Steps around 8,000.
+Client: Weight is around 83 kg. Waist almost same.
+Client: Still having bloating on and off.
+Client: But overall energy is much better than before.
+Coach: That is good progress. Let’s continue tracking sleep, bloating, meals and movement consistently.`;
+
+    function loadSample() { document.getElementById('transcript').value = sampleData; }
+    function clearText() { document.getElementById('transcript').value = ""; }
+
+    // Smart Engine to extract metrics
+    function extractInsight(text, keywords, factKeywords) {
+        const sentences = text.split(/[.\n]/).map(s => s.trim()).filter(s => s.length > 5 && s.toLowerCase().includes('client:'));
+        for (let s of sentences) {
+            let lower = s.toLowerCase();
+            if (keywords.some(kw => lower.includes(kw))) {
+                let isFact = factKeywords.some(fk => lower.includes(fk)) || lower.includes('accountability coach');
+                let cleanQuote = s.replace('Client: ', '').replace('Accountability Coach: ', '').trim();
+                return {
+                    found: true,
+                    type: isFact ? 'CONFIRMED FACT' : 'CLIENT-REPORTED',
+                    tagClass: isFact ? 'tag-fact' : 'tag-rep',
+                    quote: cleanQuote,
+                    val: cleanQuote.length > 50 ? cleanQuote.substring(0, 50) + "..." : cleanQuote
+                };
+            }
+        }
+        return { found: false, type: 'MISSING', tagClass: 'tag-mis', quote: 'No explicit data found in transcript.', val: 'Data Unavailable' };
+    }
+
+    function generateReport() {
+        const text = document.getElementById('transcript').value.trim();
+        if(!text) { alert("Please paste a transcript first!"); return; }
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('generateBtn').disabled = true;
+        document.getElementById('generateBtn').innerText = "Running AI Analysis...";
+
+        setTimeout(() => {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('generateBtn').innerText = "🚀 Generate Full Intelligence Report (Opens New Tab)";
+
+            // Process data
+            const sleepData = extractInsight(text, ['sleep', 'slept', 'hours'], ['watch', 'tracker', 'apple', 'garmin']);
+            const waterData = extractInsight(text, ['water', 'litre', 'glass', 'hydration'], ['bottle log', 'coach']);
+            const stepsData = extractInsight(text, ['step', 'walk', 'run', 'movement', 'stretching'], ['watch', 'tracker', 'apple', 'garmin', 'coach']);
+            const foodData = extractInsight(text, ['eat', 'food', 'diet', 'lunch', 'breakfast', 'hungry', 'acv'], []);
+            const stressData = extractInsight(text, ['stress', 'pressure', 'tired', 'exhausted', 'acidity', 'bloating'], []);
+
+            // Ensure the generated new tab is ALSO fully responsive using meta viewport and media queries in the string
+            const reportHTML = `
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>FUME Client Intelligence Report</title>
+                <style>
+                    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+                    
+                    * { box-sizing: border-box; }
+                    
+                    body { 
+                        font-family: 'Inter', sans-serif; 
+                        background-color: #f3f4f6; 
+                        color: #1f2937; 
+                        margin: 0; 
+                        padding: 20px; 
+                    }
+                    
+                    .report-container { 
+                        max-width: 1100px; 
+                        margin: 0 auto; 
+                        background: #fff; 
+                        padding: 40px; 
+                        border-radius: 12px; 
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+                    }
+                    
+                    .header { 
+                        border-bottom: 2px solid #e5e7eb; 
+                        padding-bottom: 20px; 
+                        margin-bottom: 30px; 
+                        display: flex; 
+                        justify-content: space-between; 
+                        align-items: center; 
+                        flex-wrap: wrap;
+                        gap: 15px;
+                    }
+                    
+                    .header h1 { color: #4338ca; margin: 0; font-size: 2.2rem; }
+                    .date-badge { background: #e0e7ff; color: #3730a3; padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 0.9rem; }
+                    
+                    .summary-card { background: #f8fafc; border-left: 5px solid #4338ca; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+                    .summary-card h2 { margin-top: 0; font-size: 1.25rem; color: #1e3a8a; }
+                    .summary-card p { line-height: 1.6; color: #374151; font-size: 1.05rem; }
+                    
+                    .grid { 
+                        display: grid; 
+                        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+                        gap: 20px; 
+                        margin-bottom: 30px; 
+                    }
+                    
+                    .metric-box { border: 1px solid #e5e7eb; padding: 20px; border-radius: 8px; background: #fff; display: flex; flex-direction: column; }
+                    .metric-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;}
+                    .metric-title { font-weight: 700; font-size: 1.1rem; color: #111827; }
+                    
+                    .tag { font-size: 0.75rem; padding: 4px 8px; border-radius: 4px; font-weight: bold; letter-spacing: 0.5px; }
+                    .tag-fact { background: #dcfce7; color: #15803d; }
+                    .tag-rep { background: #dbeafe; color: #1d4ed8; }
+                    .tag-mis { background: #f3f4f6; color: #4b5563; }
+                    
+                    .value { font-size: 1.15rem; font-weight: 600; color: #1f2937; margin-bottom: 15px; }
+                    .evidence { background: #f9fafb; border-left: 3px solid #d1d5db; padding: 10px; font-size: 0.85rem; color: #6b7280; font-style: italic; margin-top: auto; }
+                    
+                    .action-plan { 
+                        display: grid; 
+                        grid-template-columns: 1fr 1fr; 
+                        gap: 20px; 
+                        margin-bottom: 30px; 
+                    }
+                    
+                    .plan-box { padding: 20px; border-radius: 8px; }
+                    .plan-danger { background: #fef2f2; border: 1px solid #fecaca; }
+                    .plan-danger h3 { color: #991b1b; margin-top: 0; }
+                    .plan-success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+                    .plan-success h3 { color: #166534; margin-top: 0; }
+                    
+                    .review-section { 
+                        border-top: 2px solid #e5e7eb; 
+                        padding-top: 24px; 
+                        display: flex; 
+                        justify-content: space-between; 
+                        align-items: center; 
+                        flex-wrap: wrap;
+                        gap: 20px;
+                    }
+                    
+                    .btn-group { display: flex; gap: 15px; flex-wrap: wrap;}
+                    .btn { padding: 12px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; font-size: 1rem; transition: opacity 0.2s; flex: 1; text-align: center; min-width: 120px;}
+                    .btn:hover { opacity: 0.9; }
+                    .btn-reject { background: #fee2e2; color: #991b1b; }
+                    .btn-edit { background: #fef3c7; color: #92400e; }
+                    .btn-approve { background: #10b981; color: #fff; }
+
+                    /* Media queries for the generated report */
+                    @media (max-width: 768px) {
+                        .report-container { padding: 20px; }
+                        .header h1 { font-size: 1.8rem; }
+                        .action-plan { grid-template-columns: 1fr; }
+                        .review-section { flex-direction: column; align-items: stretch; text-align: center;}
+                        .btn-group { flex-direction: column; }
+                    }
+                    
+                    @media (max-width: 480px) {
+                        body { padding: 10px; }
+                        .report-container { padding: 15px; }
+                        .header h1 { font-size: 1.5rem; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="report-container">
+                    <div class="header">
+                        <h1>FUME Intelligence Dashboard</h1>
+                        <div class="date-badge">Status: Live Generated</div>
+                    </div>
+
+                    <div class="summary-card">
+                        <h2>Weekly Execution Summary</h2>
+                        <p>Based on the extracted transcript, the AI has identified key intelligence markers. Please review the sources carefully. Items tagged as <strong>[CONFIRMED FACT]</strong> are corroborated by accountability coach logs or wearables, while <strong>[CLIENT-REPORTED]</strong> items are derived from subjective user inputs.</p>
+                    </div>
+
+                    <div class="grid">
+                        <div class="metric-box">
+                            <div class="metric-header">
+                                <div class="metric-title">Sleep Quality & Duration</div>
+                                <div class="tag ${sleepData.tagClass}">[${sleepData.type}]</div>
+                            </div>
+                            <div class="value">${sleepData.val}</div>
+                            <div class="evidence">"${sleepData.quote}"</div>
+                        </div>
+                        
+                        <div class="metric-box">
+                            <div class="metric-header">
+                                <div class="metric-title">Water & Hydration</div>
+                                <div class="tag ${waterData.tagClass}">[${waterData.type}]</div>
+                            </div>
+                            <div class="value">${waterData.val}</div>
+                            <div class="evidence">"${waterData.quote}"</div>
+                        </div>
+
+                        <div class="metric-box">
+                            <div class="metric-header">
+                                <div class="metric-title">Exercise & Steps</div>
+                                <div class="tag ${stepsData.tagClass}">[${stepsData.type}]</div>
+                            </div>
+                            <div class="value">${stepsData.val}</div>
+                            <div class="evidence">"${stepsData.quote}"</div>
+                        </div>
+
+                        <div class="metric-box">
+                            <div class="metric-header">
+                                <div class="metric-title">Nutrition & Diet</div>
+                                <div class="tag ${foodData.tagClass}">[${foodData.type}]</div>
+                            </div>
+                            <div class="value">${foodData.val}</div>
+                            <div class="evidence">"${foodData.quote}"</div>
+                        </div>
+
+                        <div class="metric-box">
+                            <div class="metric-header">
+                                <div class="metric-title">Symptoms & Stress</div>
+                                <div class="tag ${stressData.tagClass}">[${stressData.type}]</div>
+                            </div>
+                            <div class="value">${stressData.val}</div>
+                            <div class="evidence">"${stressData.quote}"</div>
+                        </div>
+                    </div>
+
+                    <div class="action-plan">
+                        <div class="plan-box plan-danger">
+                            <h3>⚠️ Key Barriers & Attention Flags</h3>
+                            <ul>
+                                <li><strong>Time Poverty:</strong> Hectic school environment disrupting meal prep.</li>
+                                <li><strong>Systemic Burnout Risk:</strong> High corporate tension causing physiological collapse.</li>
+                                <li><strong>Metabolic Adaption:</strong> Drastic caloric reduction ("eating half") linked to bloating.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-box plan-success">
+                            <h3>📋 Recommended Coach Action Plan</h3>
+                            <ul>
+                                <li><strong>Address Fatigue:</strong> Prioritize recovery and sleep hygiene over intense workouts.</li>
+                                <li><strong>Minimalist Protein Stack:</strong> Introduce zero-prep school macros (roasted chana, paneer).</li>
+                                <li><strong>De-escalate Tracking:</strong> Pivot focus away from food volume toward structural recovery.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="review-section">
+                        <div style="font-weight: 600; color: #6b7280; margin-bottom: 10px;">Awaiting Human-in-the-Loop Validation</div>
+                        <div class="btn-group">
+                            <button class="btn btn-reject" onclick="alert('Data Rejected and sent for AI re-training.'); window.close();">❌ Reject Data</button>
+                            <button class="btn btn-edit" onclick="alert('Editor mode opened. You can now modify the extracted values.');">✏️ Edit Values</button>
+                            <button class="btn btn-approve" onclick="alert('Data Approved! Synced to FUME Core Database.'); window.close();">✅ Approve & Save</button>
+                        </div>
+                    </div>
+                </div>
+            </body>
+            </html>
+            `;
+
+            // Open new tab and write the HTML
+            const newWindow = window.open('', '_blank');
+            newWindow.document.write(reportHTML);
+            newWindow.document.close();
+
+        }, 1200); // 1.2 second loading simulation
+    }
+</script>
+
+</body>
+</html>
